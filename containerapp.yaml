@@ -1,0 +1,132 @@
+# Azure Container App deployment manifest for Agent IDentity Explorer (AIDE)
+#
+# Render with envsubst and deploy via Azure CLI (see agent-id-explorer.sh):
+#   envsubst < containerapp.yaml > containerapp-edited.yaml
+#   az containerapp create -n $APP_NAME -g $RG --yaml containerapp-edited.yaml
+#
+# Note: minReplicas and maxReplicas MUST stay pinned to 1 so in-memory auth state
+# and MSAL token caches remain on the same instance across /auth/callback redirects.
+
+location: ${LOCATION}
+resourceGroup: ${RG}
+name: ${APP_NAME}
+identity:
+  type: UserAssigned
+  userAssignedIdentities:
+    ${UAMI_RSC_ID}: {}
+properties:
+  managedEnvironmentId: ${CAE_ID}
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: true
+      targetPort: 8080
+      transport: auto
+      allowInsecure: false
+    registries:
+      - server: ${ACR_NAME}.azurecr.io
+        identity: ${UAMI_RSC_ID}
+  template:
+    containers:
+      - name: ${APP_NAME}
+        image: ${ACR_NAME}.azurecr.io/${APP_NAME}:latest
+        resources:
+          cpu: 0.5
+          memory: 1Gi
+        env:
+          - name: PORT
+            value: "8080"
+          - name: LOG_LEVEL
+            value: "INFO"
+          - name: TENANT_ID
+            value: "${TENANT_ID}"
+
+          # User-Assigned Managed Identity (Scenario 1 direct + FIC for Scenarios 2-5 + Foundry auth)
+          - name: UAMI_CLIENT_ID
+            value: "${UAMI_CLIENT_ID}"
+          - name: UAMI_PG_USER
+            value: "${UAMI_PG_USER}"
+
+          # Client App for human user Authorization Code Flow (Scenarios 2 & 5)
+          - name: CLIENT_APP_ID
+            value: "${CLIENT_APP_ID}"
+          - name: REDIRECT_URI
+            value: "${REDIRECT_URI}"
+
+          # Agent blueprint connection settings (M365 Agents SDK / Entra Agent ID)
+          - name: CONNECTIONS__SERVICE_CONNECTION__SETTINGS__AUTHORITY
+            value: "https://login.microsoftonline.com/${TENANT_ID}"
+          - name: CONNECTIONS__SERVICE_CONNECTION__SETTINGS__AUTHTYPE
+            value: FederatedCredentials
+          - name: CONNECTIONS__SERVICE_CONNECTION__SETTINGS__CLIENTID
+            value: "${BLUEPRINT_CLIENT_ID}"
+          - name: CONNECTIONS__SERVICE_CONNECTION__SETTINGS__FEDERATEDCLIENTID
+            value: "${UAMI_CLIENT_ID}"
+          - name: CONNECTIONS__SERVICE_CONNECTION__SETTINGS__TENANTID
+            value: "${TENANT_ID}"
+
+          # Agent Identity / Agent User (Scenarios 3, 4, 5)
+          - name: AGENTIC_INSTANCE_ID
+            value: "${AGENTIC_INSTANCE_ID}"
+          - name: AGENT_IDENTITY_PG_USER
+            value: "${AGENT_IDENTITY_PG_USER}"
+          - name: AGENT_NAME
+            value: "${APP_DISPLAY_NAME}"
+          - name: AGENTIC_USER_ID
+            value: "${AGENTIC_USER_ID}"
+          - name: AGENT_USER_UPN
+            value: "${AGENT_USER_UPN}"
+
+          # Azure Database for PostgreSQL (resolved via VNet Private DNS Zone)
+          - name: PG_HOST
+            value: "${PGHOST}"
+          - name: PG_PORT
+            value: "5432"
+          - name: PG_DATABASE
+            value: "${PGDATABASE}"
+          - name: PG_SSLMODE
+            value: "require"
+
+          # Shared Azure AI Foundry model connection (keyless via UAMI)
+          - name: FOUNDRY_PROJECT_ENDPOINT
+            value: "${FOUNDRY_PROJECT_ENDPOINT}"
+          - name: FOUNDRY_MODEL
+            value: "${FOUNDRY_MODEL}"
+
+          # Agent 365 Observability / Microsoft OpenTelemetry (S2S endpoint)
+          - name: ENABLE_A365_OBSERVABILITY_EXPORTER
+            value: "true"
+          - name: A365_CLUSTER_CATEGORY
+            value: "prod"
+        probes:
+          - type: Startup
+            httpGet:
+              path: /api/health
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          - type: Readiness
+            httpGet:
+              path: /api/health
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          - type: Liveness
+            httpGet:
+              path: /api/health
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+    scale:
+      # Pinned to 1 replica so in-memory auth state & MSAL token caches persist across callbacks
+      minReplicas: 1
+      maxReplicas: 1

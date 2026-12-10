@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-id-explorer"
+version = "0.1.0"
+description = "Agent IDentity Explorer (AIDE) — interactive web UI illustrating Entra ID identity and access scenarios for AI agents."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # Core web, HTTP & JWT
+    "aiohttp>=3.10.0",
+    "PyJWT>=2.8.0",
+    "requests>=2.32.0",
+    "python-dotenv>=1.0.1",
+
+    # PostgreSQL driver
+    "psycopg[binary]>=3.2.0",
+
+    # Azure & MSAL authentication
+    "azure-identity>=1.19.0",
+    "msal>=1.38.0",
+
+    # Microsoft 365 Agents SDK
+    "microsoft-agents-activity>=0.9.0",
+    "microsoft-agents-hosting-core>=1.0.0",
+    "microsoft-agents-authentication-msal>=1.0.0",
+
+    # LangChain / Azure AI Foundry
+    "langchain>=1.0.0",
+    "langchain-core>=1.0.0",
+    "langchain-azure-ai>=0.1.0",
+    "langchain-openai>=0.3.0",
+    "langgraph>=0.3.0",
+
+    # Observability using Microsoft OpenTelemetry (includes A365 core & S2S exporter)
+    "microsoft-opentelemetry>=1.5.0",
+]
+
+[tool.setuptools]
+py-modules = ["app"]
