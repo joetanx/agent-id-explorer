@@ -166,18 +166,15 @@ az containerapp update \
 | Variable | Required For | Description |
 |---|---|---|
 | `PORT` | All | HTTP port (default `8080`). |
-| `TENANT_ID` | Scenarios 2–5 | Microsoft Entra Tenant ID. |
-| `UAMI_CLIENT_ID` | Scenarios 1–5 | User-Assigned Managed Identity Client ID. |
+| `UAMI_CLIENT_ID` | Scenarios 1–5 | User-Assigned Managed Identity Client ID (used directly, as FIC, and for Foundry auth). |
 | `UAMI_PG_USER` | Scenario 1 | PostgreSQL Entra role name for the UAMI. |
 | `CLIENT_APP_ID` | Scenarios 2, 5 | Client App registration Client ID. |
 | `REDIRECT_URI` | Scenarios 2, 5 | Auth callback URL (`https://<ACA_FQDN>/auth/callback`). |
-| `AGENT_BLUEPRINT_CLIENT_ID` | Scenarios 3–5 | Agent Blueprint Client ID. |
-| `AGENT_IDENTITY_CLIENT_ID` | Scenarios 3–5 | Agent Identity (instance) Client ID. |
+| `CONNECTIONS__SERVICE_CONNECTION__SETTINGS__*` | Scenarios 3–5 | Microsoft 365 Agents SDK service connection (`AUTHORITY`, `AUTHTYPE=FederatedCredentials`, `CLIENTID` = Agent Blueprint Client ID, `FEDERATEDCLIENTID` = UAMI Client ID, `TENANTID`). |
+| `AGENTIC_INSTANCE_ID` | Scenarios 3–5 | Agent Identity (instance) Client ID. |
 | `AGENT_IDENTITY_PG_USER` | Scenario 3 | PostgreSQL Entra role name for the Agent Identity. |
-| `AGENT_NAME` | Scenarios 3–5 | Optional agent display name for `BaggageBuilder`. |
-| `AGENT_USER_ID` | Scenario 4 | Agentic User Entra Object ID (`oid`). |
+| `AGENT_NAME` | Scenarios 3–5 | Agent display name for `BaggageBuilder`. |
+| `AGENTIC_USER_ID` | Scenario 4 | Agentic User Entra Object ID (`oid`). |
 | `AGENT_USER_UPN` | Scenario 4 | Agentic User UPN / email (also used as PG `user`). |
 | `PG_HOST`, `PG_PORT`, `PG_DATABASE`, `PG_SSLMODE` | All | Azure PostgreSQL connection settings (`world`, `5432`, `require`). |
-| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_KEY` (or `AZURE_OPENAI_USE_UAMI=true`) | Scenarios 3–5 | Azure OpenAI configuration for the LangChain agent (or `OPENAI_API_KEY` + `OPENAI_MODEL`). |
-| `ENABLE_A365_OBSERVABILITY_EXPORTER` | Scenarios 3–5 | Enable Agent 365 S2S OTel trace export (`true`/`false`). |
-| `A365_CLUSTER_CATEGORY` | Scenarios 3–5 | Agent 365 cluster category (default `prod`). |
+| `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL` | Scenarios 3–5 | Azure AI Foundry project endpoint and model name (authenticated via `UAMI_CLIENT_ID`). |

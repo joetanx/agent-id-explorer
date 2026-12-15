@@ -92,12 +92,6 @@ properties:
             value: "${FOUNDRY_PROJECT_ENDPOINT}"
           - name: FOUNDRY_MODEL
             value: "${FOUNDRY_MODEL}"
-
-          # Agent 365 Observability / Microsoft OpenTelemetry (S2S endpoint)
-          - name: ENABLE_A365_OBSERVABILITY_EXPORTER
-            value: "true"
-          - name: A365_CLUSTER_CATEGORY
-            value: "prod"
         probes:
           - type: Startup
             httpGet:
