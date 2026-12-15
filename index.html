@@ -1289,6 +1289,7 @@
       const data = await resp.json();
 
       if (resp.status === 401 && data.requires_login) {
+        await loadAuthState();
         showAlert(
           "warn",
           data.error || "Human user sign-in is required for this scenario.",

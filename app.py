@@ -108,6 +108,10 @@ agent_user = environ["AGENTIC_USER_ID"]
 
 authority = f"https://login.microsoftonline.com/{tenant_id}"
 agent_delegation_scope = f"api://{agent_blueprint_client_id}/access_agent_as_user"
+DELEGATED_MODE_SCOPES: dict[str, list[str]] = {
+    "pg_delegated": [PG_DELEGATED_SCOPE],
+    "agent_obo": [agent_delegation_scope],
+}
 
 # Global in-memory MSAL token cache for agentic app-only & OBO exchanges
 msal_token_cache = msal.SerializableTokenCache()
@@ -286,6 +290,29 @@ def _find_session_account(
     return accounts[0]
 
 
+def _warm_other_delegated_modes_sync(
+    cca: msal.ConfidentialClientApplication,
+    session: UserSession,
+    completed_mode: str,
+) -> None:
+    """Silently acquire and cache the other delegated mode(s) using the session's refresh token."""
+    session.cached_modes = {completed_mode}
+    account = _find_session_account(cca, session)
+    if not account:
+        return
+    for mode_name, mode_scopes in DELEGATED_MODE_SCOPES.items():
+        if mode_name == completed_mode:
+            continue
+        try:
+            silent_result = cca.acquire_token_silent(mode_scopes, account=account)
+            if silent_result and "access_token" in silent_result:
+                session.cached_modes.add(mode_name)
+        except Exception as exc:
+            logging.warning(
+                "Silent token warm-up for mode '%s' failed: %s", mode_name, exc
+            )
+
+
 def acquire_human_silent_token_sync(
     session: UserSession, scopes: list[str], login_mode: str
 ) -> str:
@@ -293,16 +320,19 @@ def acquire_human_silent_token_sync(
     cca = get_client_app_msal_app(token_cache=session.token_cache)
     account = _find_session_account(cca, session)
     if not account:
+        session.cached_modes.discard(login_mode)
         raise LoginRequiredError(
             login_mode,
             "Human user sign-in is required for this delegated scenario. Please sign in first.",
         )
     result = cca.acquire_token_silent_with_error(scopes, account=account)
     if not result or "access_token" not in result:
+        session.cached_modes.discard(login_mode)
         raise LoginRequiredError(
             login_mode,
             f"No cached token for scope '{scopes[0]}'. Please sign in to grant/refresh delegation.",
         )
+    session.cached_modes.add(login_mode)
     return parse_msal_response(result)
 
 
@@ -944,11 +974,9 @@ async def handle_auth_login(request: Request) -> StreamResponse:
     """Start MSAL Authorization Code Flow in a popup window so SPA state is preserved."""
     session, _ = get_or_create_session(request)
     mode = request.query.get("mode", "pg_delegated")
-    if mode == "agent_obo":
-        scopes = [agent_delegation_scope]
-    else:
+    if mode not in DELEGATED_MODE_SCOPES:
         mode = "pg_delegated"
-        scopes = [PG_DELEGATED_SCOPE]
+    scopes = DELEGATED_MODE_SCOPES[mode]
 
     cca = await asyncio.to_thread(get_client_app_msal_app, session.token_cache)
     flow = await asyncio.to_thread(
@@ -997,7 +1025,9 @@ async def handle_auth_callback(request: Request) -> Response:
         "oid": id_claims.get("oid") or access_payload.get("oid"),
         "tid": id_claims.get("tid") or access_payload.get("tid") or tenant_id,
     }
-    session.cached_modes.add(pending["mode"])
+    await asyncio.to_thread(
+        _warm_other_delegated_modes_sync, cca, session, pending["mode"]
+    )
 
     resp = Response(
         text=_popup_result_html(
