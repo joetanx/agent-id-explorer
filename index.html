@@ -41,6 +41,10 @@
     line-height: 1.5;
     min-height: 100vh;
   }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
 
   /* Header */
   header {
@@ -51,7 +55,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 12px 24px;
+    padding: 12px clamp(16px, 2vw, 36px);
     background: rgba(11, 15, 23, 0.92);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
@@ -176,15 +180,18 @@
 
   /* Layout */
   .layout {
+    --sidebar-width: clamp(280px, 18vw, 360px);
+    --sidebar-rail-width: 62px;
     display: grid;
-    grid-template-columns: 310px minmax(0, 1fr);
-    gap: 20px;
-    padding: 20px 24px 32px;
-    max-width: 1640px;
-    margin: 0 auto;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    gap: clamp(16px, 1.5vw, 28px);
+    padding: clamp(16px, 1.5vw, 28px) clamp(16px, 2vw, 36px) 32px;
+    width: 100%;
+    flex: 1;
+    transition: grid-template-columns 0.2s ease;
   }
-  @media (max-width: 1024px) {
-    .layout { grid-template-columns: 1fr; }
+  .layout.sidebar-collapsed {
+    grid-template-columns: var(--sidebar-rail-width) minmax(0, 1fr);
   }
 
   /* Sidebar: Scenario Selector */
@@ -192,6 +199,210 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    position: sticky;
+    top: 74px;
+    align-self: start;
+    z-index: 15;
+    min-width: 0;
+  }
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 2px;
+  }
+  .sidebar-header .section-label {
+    margin: 0 0 0 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sidebar-toggle-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 7px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .sidebar-toggle-btn:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--accent);
+    background: var(--bg-card-hover);
+  }
+  .sidebar-toggle-btn svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s ease;
+  }
+  .sidebar-rail {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-rail-divider {
+    width: 28px;
+    height: 1px;
+    background: var(--border);
+    margin: 2px 0;
+  }
+  .rail-btn {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 9px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .rail-btn:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .rail-btn.active {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.2), rgba(21, 30, 46, 0.98));
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 12px rgba(56, 189, 248, 0.14);
+  }
+  .rail-btn:focus-visible,
+  .sidebar-toggle-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .rail-btn .rail-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+  .rail-btn .rail-tooltip {
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%) translateX(-4px);
+    background: #0f172a;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 7px 11px;
+    min-width: 190px;
+    max-width: 260px;
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    z-index: 30;
+    font-family: var(--sans);
+  }
+  .rail-btn:hover .rail-tooltip,
+  .rail-btn:focus-visible .rail-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+  }
+  .rail-tooltip-k {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 2px;
+  }
+  .rail-tooltip-t {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .rail-tooltip-s {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Collapsed Sidebar State */
+  .layout.sidebar-collapsed .sidebar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 8px;
+    align-items: center;
+    gap: 8px;
+  }
+  .layout.sidebar-collapsed .sidebar-header {
+    width: 100%;
+    justify-content: center;
+    margin: 0;
+  }
+  .layout.sidebar-collapsed .sidebar-header .section-label {
+    display: none;
+  }
+  .layout.sidebar-collapsed .sidebar-toggle-btn {
+    width: 42px;
+    height: 36px;
+    background: var(--bg-elev);
+  }
+  .layout.sidebar-collapsed .sidebar-toggle-btn svg {
+    transform: rotate(180deg);
+  }
+  .layout.sidebar-collapsed #scenarioList {
+    display: none;
+  }
+  .layout.sidebar-collapsed .sidebar-rail {
+    display: flex;
+  }
+
+  @media (max-width: 1024px) {
+    .layout,
+    .layout.sidebar-collapsed {
+      grid-template-columns: 1fr;
+    }
+    .sidebar {
+      position: static;
+    }
+    .layout.sidebar-collapsed .sidebar {
+      flex-direction: row;
+      justify-content: flex-start;
+      padding: 8px 10px;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .layout.sidebar-collapsed .sidebar-header {
+      width: auto;
+    }
+    .layout.sidebar-collapsed .sidebar-rail {
+      flex-direction: row;
+    }
+    .layout.sidebar-collapsed .sidebar-rail-divider {
+      width: 1px;
+      height: 26px;
+      margin: 0 2px;
+    }
+    .rail-btn .rail-tooltip {
+      display: none;
+    }
   }
   .section-label {
     font-size: 11px;
@@ -200,6 +411,11 @@
     letter-spacing: 0.08em;
     color: var(--text-dim);
     margin: 0 0 4px 2px;
+  }
+  #scenarioList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
   .scenario-card {
     background: var(--bg-card);
@@ -337,8 +553,10 @@
   svg.flow-svg {
     width: 100%;
     min-width: 780px;
+    max-height: clamp(220px, 28vh, 400px);
     height: auto;
     display: block;
+    margin: 0 auto;
   }
   .hop-strip {
     display: flex;
@@ -366,7 +584,18 @@
   .bottom-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    gap: 18px;
+    gap: clamp(16px, 1.5vw, 26px);
+    flex: 1;
+    align-items: stretch;
+  }
+  .bottom-grid > .panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .bottom-grid > .panel > .panel-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
   @media (max-width: 1200px) {
     .bottom-grid { grid-template-columns: 1fr; }
@@ -530,7 +759,9 @@
     font-size: 12px;
     line-height: 1.55;
     overflow: auto;
-    max-height: 460px;
+    flex: 1;
+    min-height: 280px;
+    max-height: clamp(420px, 52vh, 1100px);
     color: #cbd5e1;
   }
   .jk { color: #7dd3fc; }
@@ -593,6 +824,35 @@
     overflow-x: auto;
     margin-top: 6px;
   }
+
+  .bottom-grid .empty-state {
+    margin: auto 0;
+  }
+
+  /* High-resolution / QHD / 4K scaling */
+  @media (min-width: 2200px) {
+    html, body { font-size: 15px; }
+    .kv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .panel-body { padding: 20px; }
+    .action-bar { padding: 16px 22px; }
+    .workspace { gap: 22px; }
+  }
+  @media (min-width: 3000px) {
+    html, body { font-size: 16px; }
+    .layout {
+      --sidebar-width: 380px;
+      --sidebar-rail-width: 68px;
+    }
+    .rail-btn {
+      width: 48px;
+      height: 48px;
+      font-size: 15px;
+    }
+    .layout.sidebar-collapsed .sidebar-toggle-btn {
+      width: 48px;
+      height: 40px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -622,11 +882,27 @@
   </div>
 </header>
 
-<main class="layout">
+<main class="layout" id="mainLayout">
   <!-- Left Sidebar: Scenario Selector -->
-  <aside class="sidebar">
-    <div class="section-label">Mode of Access</div>
+  <aside class="sidebar" id="sidebar" aria-label="Mode of Access">
+    <div class="sidebar-header">
+      <div class="section-label">Mode of Access</div>
+      <button
+        type="button"
+        class="sidebar-toggle-btn"
+        id="btnSidebarToggle"
+        onclick="toggleSidebar()"
+        title="Collapse Mode of Access"
+        aria-label="Collapse Mode of Access"
+        aria-expanded="true"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
     <div id="scenarioList"></div>
+    <div class="sidebar-rail" id="scenarioRail" role="group" aria-label="Quick mode switcher"></div>
   </aside>
 
   <!-- Right Workspace -->
@@ -860,7 +1136,11 @@
     resultsByScenario: {},
     running: false,
     showTokenHeader: false,
-    tokenSearch: ""
+    tokenSearch: "",
+    sidebarCollapsed: (() => {
+      try { return localStorage.getItem("aide_sidebar_collapsed") === "true"; }
+      catch { return false; }
+    })()
   };
 
   // --- Helpers ---
@@ -898,6 +1178,17 @@
   }
 
   // --- Rendering ---
+  function applySidebarState() {
+    const layout = document.getElementById("mainLayout");
+    const btn = document.getElementById("btnSidebarToggle");
+    if (!layout || !btn) return;
+    layout.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+    btn.setAttribute("aria-expanded", String(!state.sidebarCollapsed));
+    const label = state.sidebarCollapsed ? "Expand Mode of Access" : "Collapse Mode of Access";
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
+  }
+
   function renderScenarioList() {
     const host = document.getElementById("scenarioList");
     host.innerHTML = SCENARIOS.map(sc => {
@@ -919,6 +1210,31 @@
         </div>
       `;
     }).join("");
+
+    const rail = document.getElementById("scenarioRail");
+    if (rail) {
+      rail.innerHTML = '<div class="sidebar-rail-divider" aria-hidden="true"></div>' + SCENARIOS.map(sc => {
+        const isActive = sc.id === state.activeScenarioId;
+        const hasRes = Boolean(state.resultsByScenario[sc.id]);
+        return `
+          <button
+            type="button"
+            class="rail-btn ${isActive ? 'active' : ''}"
+            onclick="selectScenario(${sc.id})"
+            aria-label="Scenario ${sc.id}: ${esc(sc.shortTitle)}"
+            aria-pressed="${isActive ? 'true' : 'false'}"
+          >
+            <span>${sc.id}</span>
+            ${hasRes ? '<span class="rail-dot" aria-hidden="true"></span>' : ''}
+            <span class="rail-tooltip" role="tooltip">
+              <span class="rail-tooltip-k">Scenario ${sc.id}${hasRes ? ' · Executed' : ''}</span>
+              <span class="rail-tooltip-t">${esc(sc.shortTitle)}</span>
+              <span class="rail-tooltip-s">${esc(sc.pgRoleLabel)}</span>
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
   }
 
   function renderAuthBox() {
@@ -1220,6 +1536,12 @@
   window.clearAlert = function () { showAlert(null, ""); };
 
   // --- Actions ---
+  window.toggleSidebar = function () {
+    state.sidebarCollapsed = !state.sidebarCollapsed;
+    try { localStorage.setItem("aide_sidebar_collapsed", String(state.sidebarCollapsed)); } catch {}
+    applySidebarState();
+  };
+
   window.selectScenario = function (id) {
     state.activeScenarioId = id;
     state.tokenSearch = "";
@@ -1359,6 +1681,7 @@
   }
 
   // Initial bootstrap
+  applySidebarState();
   renderScenarioList();
   updateScenarioHeader();
   renderDiagram();
