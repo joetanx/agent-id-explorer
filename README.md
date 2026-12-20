@@ -21,96 +21,10 @@ For each scenario, AIDE displays:
 | **5** | **Agent OBO Human User Flow** | Delegated (Human OBO) | `https://ossrdbms-aad.database.windows.net/user_impersonation` | Human User UPN | Yes | `tenant_id`, `agent_blueprint_id`, `agent_id`, `agent_name`, `user_id`, `user_email`, `user_name` |
 
 ```mermaid
-flowchart TB
-
-  subgraph S5["5. Agent OBO Human (Delegated)"]
-    direction TB
-    S5_HUMAN["Human User<br/>Client App Auth Code"]:::user
-    S5_UAMI["UAMI (FIC)<br/>Client App & Blueprint"]:::uami
-    S5_DEL["User Delegation JWT<br/>access_agent_as_user"]:::user
-    S5_BP["Agent Blueprint<br/>FMI Token (T1)"]:::bp
-    S5_OBO["Agent Identity OBO<br/>T1 + User Assertion"]:::aid
-    S5_LC["LangChain Agent<br/>@tool + Baggage"]:::lc
-    S5_A365["Agent 365 OTel<br/>S2S Traces"]:::a365
-    S5_PG[("Azure PostgreSQL<br/>PG user = Human UPN")]:::pg
-
-    S5_HUMAN -->|"Auth Code"| S5_DEL
-    S5_UAMI -->|"FIC (Client App)"| S5_DEL
-    S5_UAMI -->|"FIC -> FMI (T1)"| S5_BP
-    S5_DEL -->|"User Assertion"| S5_OBO
-    S5_BP -->|"Client Assertion (T1)"| S5_OBO
-    S5_OBO -->|"OBO JWT<br/>user_impersonation"| S5_LC
-    S5_OBO -.->|"S2S Token"| S5_A365
-    S5_LC -->|"@tool query"| S5_PG
-  end
-
-  subgraph S4["4. Agent User (Delegated)"]
-    direction TB
-    S4_UAMI["UAMI (FIC)"]:::uami
-    S4_BP["Agent Blueprint<br/>FMI Token (T1)"]:::bp
-    S4_AID["Agent Identity<br/>Exchange Token (T2)"]:::aid
-    S4_AUSER["Agent User<br/>user_fic (T1 + T2)"]:::user
-    S4_LC["LangChain Agent<br/>@tool + Baggage"]:::lc
-    S4_A365["Agent 365 OTel<br/>S2S Traces"]:::a365
-    S4_PG[("Azure PostgreSQL<br/>PG user = Agent User UPN")]:::pg
-
-    S4_UAMI -->|"FIC Assertion"| S4_BP
-    S4_BP -->|"T1 (FMI)"| S4_AID
-    S4_AID -->|"T1 + T2 (user_fic)"| S4_AUSER
-    S4_AID -.->|"S2S Token"| S4_A365
-    S4_AUSER -->|"user_impersonation"| S4_LC
-    S4_LC -->|"@tool query"| S4_PG
-  end
-
-  subgraph S3["3. Agent Identity (App-Only)"]
-    direction TB
-    S3_UAMI["UAMI (FIC)"]:::uami
-    S3_BP["Agent Blueprint<br/>FMI Token (T1)"]:::bp
-    S3_AID["Agent Identity<br/>App-Only PG + S2S"]:::aid
-    S3_LC["LangChain Agent<br/>@tool + Baggage"]:::lc
-    S3_A365["Agent 365 OTel<br/>S2S Traces"]:::a365
-    S3_PG[("Azure PostgreSQL<br/>PG user = Agent ID Role")]:::pg
-
-    S3_UAMI -->|"FIC Assertion"| S3_BP
-    S3_BP -->|"T1 (fmi_path=agent_id)"| S3_AID
-    S3_AID -->|"ossrdbms-aad/.default"| S3_LC
-    S3_AID -.->|"S2S Token"| S3_A365
-    S3_LC -->|"@tool query"| S3_PG
-  end
-
-  subgraph S2["2. Auth Code (Human Delegated)"]
-    direction TB
-    S2_HUMAN["Human User<br/>Popup Login"]:::user
-    S2_UAMI["UAMI (FIC)<br/>AzureADTokenExchange"]:::uami
-    S2_CLIENT["Client App (MSAL)<br/>Auth Code + FIC"]:::bp
-    S2_ENTRA["Microsoft Entra ID<br/>Delegated JWT"]:::entra
-    S2_PG[("Azure PostgreSQL<br/>PG user = Human UPN")]:::pg
-
-    S2_HUMAN -->|"Auth Code"| S2_CLIENT
-    S2_UAMI -->|"FIC Assertion"| S2_CLIENT
-    S2_CLIENT -->|"Code + FIC<br/>user_impersonation"| S2_ENTRA
-    S2_ENTRA -->|"Delegated JWT"| S2_PG
-  end
-
-  subgraph S1["1. Client Credential (App-Only)"]
-    direction TB
-    S1_UAMI["AIDE App (UAMI)"]:::uami
-    S1_ENTRA["Microsoft Entra ID<br/>IMDS / Managed Identity"]:::entra
-    S1_PG[("Azure PostgreSQL<br/>PG user = UAMI Role")]:::pg
-
-    S1_UAMI -->|"ossrdbms-aad/.default"| S1_ENTRA
-    S1_ENTRA -->|"App-Only JWT"| S1_PG
-  end
-
-  classDef uami fill:#0c4a6e,stroke:#38bdf8,color:#f0f9ff
-  classDef bp fill:#1e3a8a,stroke:#60a5fa,color:#eff6ff
-  classDef entra fill:#312e81,stroke:#818cf8,color:#eef2ff
-  classDef aid fill:#4c1d95,stroke:#a78bfa,color:#f5f3ff
-  classDef user fill:#78350f,stroke:#fbbf24,color:#fffbeb
-  classDef lc fill:#581c87,stroke:#c084fc,color:#faf5ff
-  classDef a365 fill:#831843,stroke:#f472b6,color:#fdf2f8
-  classDef pg fill:#064e3b,stroke:#34d399,color:#ecfdf5
+info
+  showInfo
 ```
+
 
 ### Token Exchange Chains
 
