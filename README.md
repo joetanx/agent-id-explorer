@@ -21,7 +21,7 @@ For each scenario, AIDE displays:
 | **5** | **Agent OBO Human User Flow** | Delegated (Human OBO) | `https://ossrdbms-aad.database.windows.net/user_impersonation` | Human User UPN | Yes | `tenant_id`, `agent_blueprint_id`, `agent_id`, `agent_name`, `user_id`, `user_email`, `user_name` |
 
 ```mermaid
-flowchart TB
+flowchart LR
   subgraph S1["1. Client Credential (App-Only)"]
     direction TB
     S1_UAMI["AIDE App (UAMI)"]:::uami
@@ -100,6 +100,8 @@ flowchart TB
     S5_OBO -.->|"S2S Token"| S5_A365
     S5_LC -->|"@tool query"| S5_PG
   end
+
+  S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5
 
   classDef uami fill:#0c4a6e,stroke:#38bdf8,color:#f0f9ff
   classDef bp fill:#1e3a8a,stroke:#60a5fa,color:#eff6ff
