@@ -1383,9 +1383,11 @@
       return;
     }
 
+    const sc = getScenario(state.activeScenarioId);
     const db = res.db_result;
     const sess = db.session || {};
     const rec = db.record || {};
+    const callerLabel = sc.usesAgent ? "agent" : "application";
     timingBadge.style.display = "inline-block";
     timingBadge.textContent = `PG ${db.query_ms ?? "?"}ms · Total ${res.elapsed_ms ?? "?"}ms`;
 
@@ -1427,12 +1429,12 @@
       <div class="section-label">PostgreSQL Session Identity</div>
       <div class="kv-grid">
         <div class="kv-box highlight">
-          <div class="k">current_user</div>
-          <div class="v">${esc(sess.current_user || "—")}</div>
+          <div class="k">${callerLabel}</div>
+          <div class="v">${esc(sess.application_name || "—")}</div>
         </div>
         <div class="kv-box">
-          <div class="k">session_user</div>
-          <div class="v">${esc(sess.session_user || "—")}</div>
+          <div class="k">database_user</div>
+          <div class="v">${esc(sess.database_user || "—")}</div>
         </div>
         <div class="kv-box">
           <div class="k">database</div>

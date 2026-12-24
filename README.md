@@ -4,7 +4,7 @@
 
 For each scenario, AIDE displays:
 1. **Identity Federation & Token Exchange Diagram** — visual hop-by-hop diagram of every credential assertion, token exchange, and database/observability call.
-2. **PostgreSQL Resource Perspective** — the active database session identity (`current_user`, `session_user`, database, server address) and a random city/country record queried from the `world` database.
+2. **PostgreSQL Resource Perspective** — the active database session identity (`application`/`agent`, `database_user`, database, server address) and a random city/country record queried from the `world` database.
 3. **Token Explorer** — decoded JWT header and payload claims of the final PostgreSQL access token, with key identity claim highlights and live claim filtering.
 4. **LangChain Agent & Agent 365 Observability** (Scenarios 3–5) — executes a LangChain ReAct agent with the `@tool`-wrapped world record picker inside Microsoft OpenTelemetry (`use_microsoft_opentelemetry(..., a365_use_s2s_endpoint=True)`) and `BaggageBuilder`.
 
@@ -262,6 +262,7 @@ az containerapp update \
 | `UAMI_CLIENT_ID` | Scenarios 1–5 | User-Assigned Managed Identity Client ID (used directly, as FIC, and for Foundry auth). |
 | `UAMI_PG_USER` | Scenario 1 | PostgreSQL Entra role name for the UAMI. |
 | `CLIENT_APP_ID` | Scenarios 2, 5 | Client App registration Client ID. |
+| `CLIENT_APP_NAME` | Scenario 2 | Client App display name (optional; falls back to JWT `app_displayname` or `CLIENT_APP_ID`). |
 | `REDIRECT_URI` | Scenarios 2, 5 | Auth callback URL (`https://<ACA_FQDN>/auth/callback`). |
 | `CONNECTIONS__SERVICE_CONNECTION__SETTINGS__*` | Scenarios 3–5 | Microsoft 365 Agents SDK service connection (`AUTHORITY`, `AUTHTYPE=FederatedCredentials`, `CLIENTID` = Agent Blueprint Client ID, `FEDERATEDCLIENTID` = UAMI Client ID, `TENANTID`). |
 | `AGENTIC_INSTANCE_ID` | Scenarios 3–5 | Agent Identity (instance) Client ID. |

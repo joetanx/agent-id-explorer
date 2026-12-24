@@ -50,6 +50,8 @@ properties:
           # Client App for human user Authorization Code Flow (Scenarios 2 & 5)
           - name: CLIENT_APP_ID
             value: "${CLIENT_APP_ID}"
+          - name: CLIENT_APP_NAME
+            value: "${CLIENT_APP_NAME}"
           - name: REDIRECT_URI
             value: "${REDIRECT_URI}"
 

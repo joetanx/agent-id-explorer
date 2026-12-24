@@ -85,8 +85,8 @@ LIMIT 1;
 
 PG_SESSION_INFO_SQL = """
 SELECT
-    current_user AS current_user,
-    session_user AS session_user,
+    current_setting('application_name') AS application_name,
+    current_user AS database_user,
     current_database() AS database,
     inet_server_addr()::text AS server_addr,
     version() AS server_version;
@@ -365,7 +365,9 @@ async def get_obo_token(
 # ---------------------------------------------------------------------------
 
 
-def pick_random_world_record(pg_user: str, access_token: str) -> dict[str, Any]:
+def pick_random_world_record(
+    pg_user: str, access_token: str, application_name: str | None = None
+) -> dict[str, Any]:
     """
     Connect to Azure Database for PostgreSQL using an Entra ID access token as the password,
     query the current PostgreSQL user/session info, and pick a random record from the
@@ -381,6 +383,8 @@ def pick_random_world_record(pg_user: str, access_token: str) -> dict[str, Any]:
         "sslmode": environ["PG_SSLMODE"],
         "connect_timeout": 15,
     }
+    if application_name:
+        conn_kwargs["application_name"] = application_name
     with psycopg.connect(**conn_kwargs) as conn:
         with conn.cursor() as cur:
             cur.execute(PG_SESSION_INFO_SQL)
@@ -392,8 +396,8 @@ def pick_random_world_record(pg_user: str, access_token: str) -> dict[str, Any]:
 
     session_info = {
         "requested_pg_user": pg_user,
-        "current_user": sess_row[0],
-        "session_user": sess_row[1],
+        "application_name": application_name or sess_row[0],
+        "database_user": sess_row[1],
         "database": sess_row[2],
         "server_addr": sess_row[3],
         "server_version": sess_row[4],
@@ -413,14 +417,21 @@ def pick_random_world_record(pg_user: str, access_token: str) -> dict[str, Any]:
 
 
 def make_world_picker_tool(
-    pg_user: str, access_token: str, capture: dict[str, Any]
+    pg_user: str,
+    access_token: str,
+    capture: dict[str, Any],
+    application_name: str | None = None,
 ):
     """Wrap `pick_random_world_record` as a LangChain `@tool` bound to the scenario's PG token."""
 
     @tool("pick_random_world_record")
     def pick_random_world_record_tool() -> str:
         """Query the PostgreSQL world database to retrieve the current database user/session and a random city/country record."""
-        result = pick_random_world_record(pg_user=pg_user, access_token=access_token)
+        result = pick_random_world_record(
+            pg_user=pg_user,
+            access_token=access_token,
+            application_name=application_name,
+        )
         capture["db_result"] = result
         return json.dumps(result, ensure_ascii=False)
 
@@ -450,13 +461,18 @@ async def run_langchain_agent(
     wrapped in Microsoft Agent 365 `BaggageBuilder` and `InvokeAgentScope` for OpenTelemetry tracing.
     """
     capture: dict[str, Any] = {}
-    picker_tool = make_world_picker_tool(pg_user, pg_access_token, capture)
+    picker_tool = make_world_picker_tool(
+        pg_user,
+        pg_access_token,
+        capture,
+        application_name=baggage_fields["agent_name"],
+    )
     agent = get_agent(picker_tool)
 
     prompt = (
         f"You are executing AIDE Scenario {scenario_id} ({scenario_label}). "
         "Call the `pick_random_world_record` tool exactly once to query the PostgreSQL "
-        "world database, then briefly report the active PostgreSQL `current_user` and "
+        "world database, then briefly report the active PostgreSQL `database_user` and "
         "the random city, country, district, and population returned."
     )
 
@@ -560,7 +576,7 @@ async def execute_scenario_1() -> dict[str, Any]:
 
     t1 = time.perf_counter()
     db_result = await asyncio.to_thread(
-        pick_random_world_record, uami_pg_user, pg_token
+        pick_random_world_record, uami_pg_user, pg_token, uami_pg_user
     )
     hops.append(
         {
@@ -622,9 +638,16 @@ async def execute_scenario_2(session: UserSession) -> dict[str, Any]:
         decoded["payload"].get("upn")
         or decoded["payload"]["preferred_username"]
     )
+    client_app_name = (
+        environ.get("CLIENT_APP_NAME")
+        or decoded["payload"].get("app_displayname")
+        or environ["CLIENT_APP_ID"]
+    )
 
     t1 = time.perf_counter()
-    db_result = await asyncio.to_thread(pick_random_world_record, human_upn, pg_token)
+    db_result = await asyncio.to_thread(
+        pick_random_world_record, human_upn, pg_token, client_app_name
+    )
     hops.append(
         {
             "id": "pg_query",
@@ -931,6 +954,7 @@ async def handle_config(request: Request) -> Response:
         "uami_client_id": environ["UAMI_CLIENT_ID"],
         "uami_pg_user": environ["UAMI_PG_USER"],
         "client_app_id": environ["CLIENT_APP_ID"],
+        "client_app_name": environ.get("CLIENT_APP_NAME"),
         "agent_blueprint_client_id": agent_blueprint_client_id,
         "agent_identity_client_id": agent_id,
         "agent_identity_pg_user": environ["AGENT_IDENTITY_PG_USER"],
